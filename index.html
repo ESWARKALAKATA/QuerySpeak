@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>QuerySpeak UI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --muted: #9ca3af;
+      --text: #e5e7eb;
+      --accent: #22c55e;
+      --accent-2: #60a5fa;
+      --danger: #ef4444;
+      --chip: #1f2937;
+      --card: #0b1220;
+      --border: #1f2937;
+      --shadow: rgba(0,0,0,0.2);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1200px 600px at 20% -10%, #1e293b 0%, #0b1220 40%, #070b13 100%);
+      color: var(--text);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; backdrop-filter: blur(8px); background: rgba(7,11,19,0.6); z-index: 10;
+    }
+    header h1 {
+      margin: 0; font-size: 18px; letter-spacing: 0.4px; display: flex; gap: 10px; align-items: center;
+    }
+    header .badge {
+      font-size: 12px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); background: #0b1220;
+    }
+    main {
+      display: grid; grid-template-columns: 360px 1fr; gap: 18px; padding: 18px; min-height: calc(100vh - 64px);
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid var(--border);
+      border-radius: 14px; box-shadow: 0 10px 30px var(--shadow);
+    }
+    .panel {
+      padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; }
+    select, input[type="text"], input[type="number"], textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0b1220; color: var(--text); outline: none;
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    button {
+      appearance: none; border: 1px solid var(--border); background: #111827; color: var(--text);
+      padding: 10px 14px; border-radius: 10px; cursor: pointer; transition: 120ms ease;
+    }
+    button.primary { background: linear-gradient(90deg, #22c55e, #16a34a); border: none; color: #051b0f; font-weight: 600; }
+    button.secondary { background: #0b1220; }
+    button:hover { transform: translateY(-1px); }
+    .hint { color: var(--muted); font-size: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 12px; padding: 6px 10px; background: var(--chip); border: 1px solid var(--border); border-radius: 999px; color: var(--muted);
+    }
+    .sql {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 12px; background: #0b1220; border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: #c7d2fe;
+      overflow: auto;
+    }
+    table {
+      width: 100%; border-collapse: collapse; border: 1px solid var(--border); overflow: hidden; border-radius: 12px;
+    }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; font-size: 13px; }
+    th { background: #0b1220; color: #93c5fd; position: sticky; top: 0; z-index: 1; }
+    tbody tr:hover { background: rgba(96,165,250,0.06); }
+    .error {
+      border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); color: #fecaca;
+      padding: 10px; border-radius: 10px; font-size: 13px;
+    }
+    .grid {
+      display: grid; gap: 14px;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+    }
+    .grid .card { min-height: 140px; }
+    .pill { padding: 4px 8px; background: #0b1220; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; color: var(--muted); }
+    .flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .sql-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .right { text-align: right; }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      QuerySpeak UI
+      <span class="badge">NL → SQL for SQLite</span>
+    </h1>
+    <div class="flex">
+      <span class="pill">API: http://127.0.0.1:8000</span>
+      <button class="secondary" id="refresh">Refresh Tables</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card panel" id="left">
+      <div>
+        <label for="table">Table</label>
+        <select id="table"></select>
+        <div class="hint">Pick a table to scope the LLM prompt (reduces confusion)</div>
+      </div>
+
+      <div>
+        <label for="question">Question</label>
+        <textarea id="question" placeholder="e.g., List customer names in the South America region"></textarea>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="max">Max results</label>
+          <input id="max" type="number" min="0" step="1" value="5" />
+          <div class="hint">0 = no enforced limit</div>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <div class="actions">
+            <button class="primary" id="ask">Ask</button>
+            <button class="secondary" id="clear">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="samples" class="chips"></div>
+
+      <div id="schemaCard" class="card panel">
+        <div class="flex">
+          <strong>Schema</strong>
+          <span id="colCount" class="pill"></span>
+        </div>
+        <div id="columns" class="chips"></div>
+      </div>
+    </section>
+
+    <section class="card panel" id="right">
+      <div id="status" class="hint">Ready</div>
+
+      <div class="card panel">
+        <div class="sql-row">
+          <strong>Generated SQL</strong>
+          <div class="flex">
+            <button class="secondary" id="copySql">Copy</button>
+          </div>
+        </div>
+        <pre class="sql" id="sql">(none)</pre>
+      </div>
+
+      <div id="error" class="error" style="display:none;"></div>
+
+      <div class="card panel">
+        <div class="flex">
+          <strong>Results</strong>
+          <span id="rowCount" class="pill"></span>
+        </div>
+        <div id="results"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:8000';
+    const els = {
+      table: document.getElementById('table'),
+      question: document.getElementById('question'),
+      max: document.getElementById('max'),
+      ask: document.getElementById('ask'),
+      clear: document.getElementById('clear'),
+      refresh: document.getElementById('refresh'),
+      status: document.getElementById('status'),
+      sql: document.getElementById('sql'),
+      results: document.getElementById('results'),
+      rowCount: document.getElementById('rowCount'),
+      error: document.getElementById('error'),
+      columns: document.getElementById('columns'),
+      colCount: document.getElementById('colCount'),
+      samples: document.getElementById('samples'),
+      copySql: document.getElementById('copySql'),
+    };
+
+    const SAMPLE_QUERIES = {
+      SalesData: [
+        "List all customer names in the South America region",
+        "Find the total number of customers in each region",
+        "Search for customers with a credit limit greater than 3000",
+        "Get the email addresses of all customers in Texas",
+        "Find all customers whose status is 'Shipped'"
+      ],
+      WorkshopData: [
+        "List all customers who have visited the workshop",
+        "Find the total number of completed services",
+        "Search for customers who have requested towing services",
+        "List all services where the payment mode was 'POS'",
+        "Find all customers who have insurance cover"
+      ]
+    };
+
+    function setStatus(msg) {
+      els.status.textContent = msg;
+    }
+    function showError(msg) {
+      els.error.style.display = 'block';
+      els.error.textContent = msg;
+    }
+    function hideError() {
+      els.error.style.display = 'none';
+      els.error.textContent = '';
+    }
+
+    function renderColumns(cols) {
+      els.columns.innerHTML = '';
+      cols.forEach(c => {
+        const span = document.createElement('span');
+        span.className = 'chip';
+        span.textContent = c;
+        els.columns.appendChild(span);
+      });
+      els.colCount.textContent = `${cols.length} columns`;
+    }
+
+    function renderSamples(table) {
+      els.samples.innerHTML = '';
+      (SAMPLE_QUERIES[table] || []).forEach(q => {
+        const btn = document.createElement('button');
+        btn.className = 'secondary';
+        btn.textContent = q;
+        btn.onclick = () => { els.question.value = q; };
+        els.samples.appendChild(btn);
+      });
+    }
+
+    function renderTable(columns, rows) {
+      if (!columns || columns.length === 0) {
+        els.results.innerHTML = '<div class="hint">No columns.</div>';
+        els.rowCount.textContent = '';
+        return;
+      }
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      const htr = document.createElement('tr');
+      columns.forEach(c => {
+        const th = document.createElement('th');
+        th.textContent = c;
+        htr.appendChild(th);
+      });
+      thead.appendChild(htr);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+        columns.forEach(c => {
+          const td = document.createElement('td');
+          const v = r[c];
+          td.textContent = v == null ? '' : String(v);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+
+      els.results.innerHTML = '';
+      els.results.appendChild(table);
+      els.rowCount.textContent = `${rows.length} rows`;
+    }
+
+    async function fetchTables() {
+      hideError();
+      setStatus('Loading tables...');
+      try {
+        const res = await fetch(`${API_BASE}/api/db/tables`);
+        if (!res.ok) throw new Error(`Failed to load tables: ${res.status}`);
+        const data = await res.json();
+        els.table.innerHTML = '';
+        data.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.name;
+          opt.textContent = `${t.name}`;
+          opt.dataset.columns = JSON.stringify(t.columns);
+          els.table.appendChild(opt);
+        });
+        if (data.length > 0) {
+          els.table.value = data[0].name;
+          renderColumns(data[0].columns);
+          renderSamples(data[0].name);
+        }
+        setStatus('Ready');
+      } catch (e) {
+        showError(e.message);
+        setStatus('Error');
+      }
+    }
+
+    function onTableChange() {
+      const sel = els.table.options[els.table.selectedIndex];
+      const cols = JSON.parse(sel.dataset.columns || '[]');
+      renderColumns(cols);
+      renderSamples(sel.value);
+    }
+
+    async function ask() {
+      hideError();
+      const table_name = els.table.value || null;
+      const question = els.question.value.trim();
+      const max_results = parseInt(els.max.value, 10);
+      if (!question) {
+        showError('Please enter a question.');
+        return;
+      }
+      setStatus('Asking LLM and querying database...');
+      els.sql.textContent = '(running...)';
+      els.results.innerHTML = '';
+      els.rowCount.textContent = '';
+      try {
+        const res = await fetch(`${API_BASE}/api/query`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question, max_results: isNaN(max_results) ? 5 : max_results, table_name })
+        });
+        const payload = await res.json();
+        if (!res.ok) {
+          const detail = payload?.detail || 'Unknown error';
+          throw new Error(detail);
+        }
+        els.sql.textContent = payload.sql || '(no sql)';
+        renderTable(payload.columns || [], payload.rows || []);
+        setStatus('Done');
+      } catch (e) {
+        showError(e.message);
+        setStatus('Error');
+        els.sql.textContent = '(failed)';
+      }
+    }
+
+    function clearUI() {
+      hideError();
+      els.question.value = '';
+      els.max.value = '5';
+      els.sql.textContent = '(none)';
+      els.results.innerHTML = '';
+      els.rowCount.textContent = '';
+      setStatus('Ready');
+    }
+
+    els.refresh.addEventListener('click', fetchTables);
+    els.table.addEventListener('change', onTableChange);
+    els.ask.addEventListener('click', ask);
+    els.clear.addEventListener('click', clearUI);
+    els.copySql.addEventListener('click', () => {
+      const t = els.sql.textContent || '';
+      navigator.clipboard.writeText(t).then(() => setStatus('SQL copied'));
+    });
+
+    // boot
+    fetchTables();
+  </script>
+</body>
+</html>
